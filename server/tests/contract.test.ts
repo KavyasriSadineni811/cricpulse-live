@@ -156,19 +156,49 @@ test("HTTP API contracts cover auth, matches, predictions, chat, ask, and admin 
   delete process.env.ADMIN_EMAILS;
 });
 
-test("Gemini moderation rejects unsafe chat with HTTP 422", async () => {
+test("Gemini moderation allows ordinary cheers and only blocks explicit BLOCK results", async () => {
   const moderationApp = createApp({ store, geminiApiKey: "test-key" });
   const account = await request(app).post("/api/auth/signup").send({
     username: "Gemini Tester", email: "gemini@example.com", password: "safe-passphrase-1",
   });
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response(JSON.stringify({
-    candidates: [{ content: { parts: [{ text: "UNSAFE" }] } }],
-  }), { status: 200, headers: { "content-type": "application/json" } });
+  let decision = "ALLOW";
+  let requestedUrl = "";
+  globalThis.fetch = async (input) => {
+    requestedUrl = String(input);
+    return new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ text: decision }] } }],
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
   try {
-    const result = await request(moderationApp).post("/api/matches/demo/chat")
-      .set("Authorization", `Bearer ${account.body.token}`).send({ message: "An unkind message" });
-    assert.equal(result.status, 422);
+    const auth = { Authorization: `Bearer ${account.body.token}` };
+    const cheer = await request(moderationApp).post("/api/matches/demo/chat")
+      .set(auth).send({ message: "Go MI! What a match!" });
+    assert.equal(cheer.status, 201);
+    assert.match(requestedUrl, /gemini-2\.5-flash/);
+
+    const ordinary = await request(moderationApp).post("/api/matches/demo/chat")
+      .set(auth).send({ message: "Class innings from both teams" });
+    assert.equal(ordinary.status, 201);
+
+    decision = "This message might be unsafe";
+    const nonDecision = await request(moderationApp).post("/api/matches/demo/chat")
+      .set(auth).send({ message: "What a close finish" });
+    assert.equal(nonDecision.status, 201);
+
+    decision = "BLOCK: abusive language";
+    const blocked = await request(moderationApp).post("/api/matches/demo/chat")
+      .set(auth).send({ message: "That was a rough over" });
+    assert.equal(blocked.status, 422);
+
+    globalThis.fetch = async () => { throw new Error("Gemini timeout"); };
+    const failOpen = await request(moderationApp).post("/api/matches/demo/chat")
+      .set(auth).send({ message: "What a finish!" });
+    assert.equal(failOpen.status, 201);
+
+    const profanity = await request(moderationApp).post("/api/matches/demo/chat")
+      .set(auth).send({ message: "That was shit play" });
+    assert.equal(profanity.status, 422);
   } finally {
     globalThis.fetch = originalFetch;
   }

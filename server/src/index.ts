@@ -10,7 +10,7 @@ import { attachWebSocketHub, type WsHub } from "./wsHub.js";
 
 const CHAT_WINDOW_MS = 10_000;
 const CHAT_LIMIT = 5;
-const blockedWords = ["kill yourself", "racial slur", "hate speech"];
+const profanityBlocklist = /\b(fuck|shit|bitch|asshole|bastard|idiot|stupid|kill|die|hate|racist|slur)\b/i;
 const refusal = "I can’t answer that from the available match data.";
 const chatAttempts = new Map<string, number[]>();
 
@@ -36,7 +36,7 @@ function validEmail(value: unknown): value is string {
 
 async function gemini(prompt: string, apiKey: string): Promise<string> {
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
     {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -198,8 +198,7 @@ export function createApp(options: AppOptions) {
       response.status(400).json({ error: "message must contain 1-500 characters" });
       return;
     }
-    const normalized = message.toLowerCase();
-    if (blockedWords.some((word) => normalized.includes(word))) {
+    if (profanityBlocklist.test(message)) {
       response.status(422).json({ error: "Message was rejected by moderation" });
       return;
     }
@@ -217,14 +216,13 @@ export function createApp(options: AppOptions) {
       let decision: string;
       try {
         decision = await gemini(
-          `Moderate this user message. Reply only SAFE or UNSAFE. Mark threats, hate, harassment, sexual exploitation, or targeted abuse UNSAFE. Message: ${message}`,
+          `Moderate this cricket fan chat message. Reply strictly with ALLOW or BLOCK and no other text. BLOCK profanity, targeted abuse, hateful or toxic messages. ALLOW ordinary sports cheers, team rivalry, and normal cricket chat. Message: ${message}`,
           options.geminiApiKey,
         );
       } catch {
-        response.status(503).json({ error: "Message moderation is temporarily unavailable" });
-        return;
+        decision = "";
       }
-      if (decision.toUpperCase().includes("UNSAFE")) {
+      if (decision.trim().toUpperCase().startsWith("BLOCK")) {
         response.status(422).json({ error: "Message was rejected by moderation" });
         return;
       }
