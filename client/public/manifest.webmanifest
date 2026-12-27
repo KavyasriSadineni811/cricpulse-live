@@ -1,0 +1,19 @@
+{
+  "name": "CricPulse Live — MI vs CSK",
+  "short_name": "CricPulse",
+  "description": "Live cricket scores, fan predictions, and match insights.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e3a8a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/cricket-ball.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

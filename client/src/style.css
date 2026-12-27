@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@theme {
+  --color-royal-50: #eff6ff;
+  --color-royal-100: #dbeafe;
+  --color-royal-200: #bfdbfe;
+  --color-royal-300: #93c5fd;
+  --color-royal-400: #60a5fa;
+  --color-royal-500: #3b82f6;
+  --color-royal-600: #2563eb;
+  --color-royal-700: #1d4ed8;
+  --color-royal-800: #1e3a8a;
+  --color-royal-900: #172554;
+  --color-royal-950: #0b1538;
+  --font-score: "Arial Narrow", "Roboto Condensed", ui-sans-serif, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #f8fafc;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+
+.scoreboard-glow::before {
+  position: absolute;
+  top: -130px;
+  right: -40px;
+  width: 300px;
+  height: 300px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(245 158 11 / 12%), transparent 68%);
+  content: "";
+  pointer-events: none;
+}
+
+.live-dot {
+  position: relative;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+.live-dot::after {
+  position: absolute;
+  inset: -3px;
+  border: 1px solid rgb(245 158 11 / 60%);
+  border-radius: 50%;
+  animation: pulse-ring 1.8s ease-out infinite;
+  content: "";
+}
+@keyframes pulse-ring {
+  0% { transform: scale(.65); opacity: .8; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+@layer components {
+  .panel-card {
+    @apply rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.025] sm:p-5;
+  }
+  .panel-heading {
+    @apply mb-4 flex items-center justify-between gap-3;
+  }
+  .panel-title {
+    @apply text-base font-black tracking-tight text-royal-950 sm:text-lg;
+  }
+  .panel-subtitle {
+    @apply mt-1 text-[10px] leading-relaxed text-slate-400 sm:text-xs;
+  }
+  .form-control {
+    @apply h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-royal-500 focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50;
+  }
+  .primary-button {
+    @apply flex h-11 items-center justify-center rounded-xl bg-royal-800 px-4 text-xs font-extrabold text-white transition hover:bg-royal-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .empty-state {
+    @apply flex min-h-56 flex-col items-center justify-center px-4 py-8 text-center;
+  }
+  .empty-icon {
+    @apply mb-3 grid size-11 place-items-center rounded-xl bg-slate-100 text-slate-500;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
